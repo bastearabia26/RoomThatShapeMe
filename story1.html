@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My other half</title>
+<style>
+/* --- Base --- */
+body, html {
+  margin:0; padding:0;
+  font-family:'Times New Roman', serif;
+  overflow-x:hidden;
+  scroll-behavior: smooth;
+  height: 100%;
+  position: relative;
+}
+/* --- Wallpaper (exact same cozy design) --- */
+.wallpaper {
+  position:fixed; top:0; left:0;
+  width:100%; height:100%;
+  z-index: -1;
+  background: #c7b299;
+  overflow:hidden;
+}
+/* --- Glowing orbs --- */
+.orb {
+  position:absolute; border-radius:50%;
+  background: radial-gradient(circle, rgba(255,255,200,0.35) 0%, transparent 70%);
+  pointer-events:none;
+  animation: floatOrb linear infinite;
+  mix-blend-mode: screen;
+  filter: blur(15px);
+}
+@keyframes floatOrb {
+  0% { transform: translate(0,0) scale(1); opacity:0.6; }
+  50% { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity:0.4; }
+  100% { transform: translate(0,0) scale(1); opacity:0.6; }
+}
+/* --- Floating dust particles --- */
+.particle {
+  position: fixed;
+  width:4px; height:4px;
+  background: rgba(255,255,255,0.7);
+  border-radius:50%;
+  pointer-events:none;
+  animation: floatParticle linear infinite;
+  z-index: 10;
+}
+@keyframes floatParticle {
+  0% { transform: translateY(0) translateX(0) rotate(0deg); opacity:1; }
+  50% { transform: translateY(-18px) translateX(6px) rotate(18deg); opacity:0.55; }
+  100% { transform: translateY(0) translateX(0) rotate(0deg); opacity:1; }
+}
+/* --- STRAIGHT LINES, ZIGZAG, LIGHT SWEEP, WALL PATTERN (unchanged) --- */
+.lines {
+  position:absolute; width:100%; height:100%; top:0; left:0;
+  z-index:5;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(139,94,60,0.32) 0px,
+    rgba(139,94,60,0.32) 2px,
+    transparent 2px,
+    transparent 38px
+  );
+  animation: linesMove 48s linear infinite;
+}
+@keyframes linesMove { 0% { transform: translateX(0); } 100% { transform: translateX(-95px); } }
+.zigzag {
+  position:absolute; width:200%; height:200%; top:0; left:0;
+  z-index:2;
+  background:
+    repeating-linear-gradient(135deg, transparent 0px, transparent 20px, rgba(255,255,255,0.18) 20px, rgba(255,255,255,0.18) 22px),
+    repeating-linear-gradient(45deg, transparent 0px, transparent 20px, rgba(0,0,0,0.13) 20px, rgba(0,0,0,0.13) 22px);
+  animation: zigzagMove 42s linear infinite, zigzagPulse 7s ease-in-out infinite;
+}
+@keyframes zigzagMove { 0% { transform: translate(0,0); } 100% { transform: translate(-100px,-100px); } }
+@keyframes zigzagPulse { 0%,100% { opacity:0.92; } 50% { opacity:1; } }
+.light-sweep {
+  position:absolute; width:200%; height:200%; top:-50%; left:-50%;
+  z-index:-5; pointer-events:none;
+  background: radial-gradient(circle at 30% 30%, rgba(255,220,140,0.22), transparent 65%);
+  animation: sweepMove 26s ease-in-out infinite alternate;
+}
+@keyframes sweepMove {
+  0% { transform: translate(0,0); }
+  100% { transform: translate(85px, 65px); }
+}
+.wall-pattern {
+  position:absolute; top:0; left:0;
+  width:200%; height:200%;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0, rgba(255,255,255,0.025) 2px, rgba(0,0,0,0.025) 2px, rgba(0,0,0,0.025) 4px);
+  animation: patternMove 65s linear infinite;
+}
+@keyframes patternMove { 0% { transform: translate(0,0); } 100% { transform: translate(-50px,-50px); } }
+
+/* story container */
+.story-container{
+max-width:900px;
+margin:auto;
+padding:150px 40px;
+font-size:22px;
+line-height:1.8;
+z-index: 20;   /* text stays clean above wallpaper */
+}
+/* back button */
+.back-btn{
+position:fixed;
+top:30px;
+left:30px;
+padding:10px 20px;
+font-size:18px;
+border:none;
+background:white;
+cursor:pointer;
+border-radius:8px;
+box-shadow:0 5px 10px rgba(0,0,0,.2);
+transition:.3s;
+z-index:50;
+}
+.back-btn:hover{
+transform:scale(1.1);
+}
+/* frames — FIXED: z-index now HIGHER than content layer + pointer-events forced */
+.frame{
+position:absolute;
+width:160px;
+height:120px;
+border:5px solid #8b5e3c;
+background-size:cover;
+background-position:center;
+opacity:.4;
+box-shadow:0 6px 12px rgba(0,0,0,.3);
+cursor:pointer;
+transition:.4s;
+animation:floatFrame 5s ease-in-out infinite alternate;
+z-index: 45;           /* ← THIS IS THE FIX (higher than text layer) */
+pointer-events: auto;  /* guarantees clicks always reach the frame */
+}
+.frame:hover{
+opacity:.7;
+}
+@keyframes floatFrame{
+0%{transform:translateY(0) rotate(var(--rot))}
+100%{transform:translateY(-10px) rotate(var(--rot))}
+}
+/* overlay */
+#overlay{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.5);
+backdrop-filter:blur(6px);
+opacity:0;
+pointer-events:none;
+transition:.4s;
+z-index:80;
+}
+#overlay.show{
+opacity:1;
+pointer-events:auto;
+}
+/* zoomed clone */
+.zoomed-frame{
+position:fixed;
+border:6px solid #8b5e3c;
+box-shadow:0 40px 90px rgba(0,0,0,.8);
+background-size:cover;
+background-position:center;
+z-index:100;
+transition:all .6s ease;
+}
+/* caption */
+#caption{
+position:fixed;
+bottom:10%;
+left:50%;
+transform:translateX(-50%);
+color:white;
+font-size:22px;
+text-align:center;
+opacity:0;
+transition:.4s;
+z-index:101;
+max-width:600px;
+}
+#caption.show{
+opacity:1;
+}
+/* typewriter */
+.type{
+border-right:2px solid black;
+white-space:nowrap;
+overflow:hidden;
+display:inline-block;
+}
+/* Content layer — text stays above wallpaper but BELOW frames */
+.content-layer {
+  position: relative;
+  z-index: 30;
+}
+</style>
+</head>
+<body>
+<!-- Wallpaper with all layers -->
+<div class="wallpaper">
+  <div class="zigzag"></div>
+  <div class="lines"></div>
+  <div class="light-sweep"></div>
+  <div class="wall-pattern"></div>
+</div>
+
+<div id="overlay"></div>
+<div id="caption"></div>
+<button class="back-btn" onclick="history.back()">⬅ Back</button>
+
+<!-- frames (clickable again!) -->
+<div class="frame" style="top:70px;left:220px;--rot:-6deg;background-image:url('martina1.jpg')"></div>
+<div class="frame" style="top:160px;right:140px;--rot:4deg;background-image:url('martina2.jpg')"></div>
+<div class="frame" style="top:520px;left:200px;--rot:-3deg;background-image:url('martina3.jpg')"></div>
+<div class="frame" style="top:720px;right:240px;--rot:5deg;background-image:url('martina4.jpg')"></div>
+<div class="frame" style="bottom:260px;left:120px;--rot:-4deg;background-image:url('martina5.jpg')"></div>
+<div class="frame" style="bottom:140px;right:160px;--rot:3deg;background-image:url('martina6.jpg')"></div>
+
+<!-- ALL STORY CONTENT -->
+<div class="content-layer">
+  <div class="story-container">
+    <h1 class="type" id="title"></h1>
+    <p id="story"></p>
+  </div>
+</div>
+
+<script>
+/* dust particles — 90 like your room */
+for(let i=0;i<90;i++){
+  const p = document.createElement('div');
+  p.className='particle';
+  p.style.left=Math.random()*window.innerWidth+'px';
+  p.style.top=Math.random()*window.innerHeight+'px';
+  p.style.animationDuration=(3+Math.random()*5)+'s';
+  document.body.appendChild(p);
+}
+
+/* glowing orbs */
+const wallpaper = document.querySelector('.wallpaper');
+for(let i=0;i<30;i++){
+  const orb = document.createElement('div');
+  orb.className = 'orb';
+  orb.style.width = (45+Math.random()*65)+'px';
+  orb.style.height = orb.style.width;
+  orb.style.left = Math.random()*100+'vw';
+  orb.style.top = Math.random()*100+'vh';
+  orb.style.setProperty('--dx',(Math.random()*45-22)+'px');
+  orb.style.setProperty('--dy',(Math.random()*45-22)+'px');
+  orb.style.animationDuration = (18+Math.random()*22)+'s';
+  wallpaper.appendChild(orb);
+}
+
+/* captions + click to enlarge */
+const captions=[
+"After a tiring day of roleplaying",
+"Birthday date",
+"Our first fieldtrip together",
+"My favotite baby picture of her",
+"Eating alot because we love each other alot",
+"My favorite picture of her"
+]
+const overlay=document.getElementById("overlay")
+const caption=document.getElementById("caption")
+let activeClone=null
+let activeFrame=null
+document.querySelectorAll(".frame").forEach((frame,index)=>{
+frame.addEventListener("click",()=>{
+const rect=frame.getBoundingClientRect()
+const clone=document.createElement("div")
+clone.className="zoomed-frame"
+clone.style.backgroundImage=frame.style.backgroundImage
+clone.style.top=rect.top+"px"
+clone.style.left=rect.left+"px"
+clone.style.width=rect.width+"px"
+clone.style.height=rect.height+"px"
+document.body.appendChild(clone)
+activeClone=clone
+activeFrame=frame
+frame.style.visibility="hidden"
+overlay.classList.add("show")
+setTimeout(()=>{
+clone.style.top="50%"
+clone.style.left="50%"
+clone.style.width="520px"
+clone.style.height="380px"
+clone.style.transform="translate(-50%,-50%)"
+},10)
+caption.textContent=captions[index]
+caption.classList.add("show")
+})
+})
+overlay.addEventListener("click",()=>{
+if(activeClone){
+overlay.classList.remove("show")
+caption.classList.remove("show")
+activeClone.remove()
+activeFrame.style.visibility="visible"
+activeClone=null
+activeFrame=null
+}
+})
+/* typewriter */
+const title="From Classmates to Always"
+const text = "We started as strangers in a room full of voices, passing glances, fleeting smiles, unaware of the story we were about to write.\n\nFriendship came quietly, like sunlight through a window—slowly, softly, until it filled the spaces between us. And somewhere along the way, friendship became love, steady and warm, the kind that holds you through storms.\n\nWe’ve stumbled and argued, misunderstandings like shadows crossing our path, but every fight ends with our hands finding each other, and our hearts remembering the promise we carry: to love fully, again and again.\n\nWe wander through life together, sharing bites of food that somehow taste better side by side, laughing at nothing and everything, finding joy in the ordinary moments made extraordinary by the simple fact that it’s with her.\n\nThrough thick and thin, rain or shine, we are not perfect, but we are ours—and that is more than enough.";
+let i=0
+let j=0
+function typeTitle(){
+if(i<title.length){
+document.getElementById("title").textContent+=title.charAt(i)
+i++
+setTimeout(typeTitle,80)
+}else{
+typeStory()
+}
+}
+function typeStory(){
+if(j<text.length){
+document.getElementById("story").textContent+=text.charAt(j)
+j++
+setTimeout(typeStory,25)
+}
+}
+typeTitle()
+</script>
+</body>
+</html>
